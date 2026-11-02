@@ -768,3 +768,9 @@ body.signed-out .site-foot { display: none; }
   .guest-box { display: none; }                      /* phones: the hero button already offers it */
   .guest-bar .primary { width: 100%; justify-content: center; }
 }
+
+/* ---------------------------------------------------------------- social-app browsers (mic often blocked) */
+.inapp { display: grid; gap: 6px; padding: 12px 16px; background: var(--sun-soft); color: var(--sun-ink);
+  border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; position: relative; z-index: 5; }
+.inapp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.inapp-actions .primary { text-decoration: none; }

@@ -2558,3 +2558,23 @@ def test_ai_rewrite_is_requested_separately_when_the_main_reply_skips_it(monkeyp
     assert a["review"]["corrections"]["corrected_full"]                       # never an empty "whole answer"
     ch = analysis.analyze(take, "Technical Explanation", "Explain it.", True, 60, spec)
     assert len(calls) == 3                                                    # challenge mode: no rewrite request
+
+
+def test_funnel_events_are_anonymous_daily_counts(anon, tmp_path):
+    from routes import practice
+    practice._event_limit._hits.clear()
+    for name in ("landing", "landing", "landing_inapp", "try", "record_start", "feedback", "hack", ""):
+        assert anon.post("/api/events", json={"event": name}).status_code == 204
+    assert anon.post("/api/events", content=b"not json", headers={"Content-Type": "application/json"}).status_code == 204
+    store = anon.app.state.ctx.store
+    counts = {k.split(":")[-1]: v for k, v in store.counters("ev:").items()}
+    assert counts == {"landing": 2, "landing_inapp": 1, "try": 1, "record_start": 1, "feedback": 1}
+    assert all(k.count(":") == 2 for k in store.counters("ev:"))            # ev:<day>:<event> — nothing else
+    for _ in range(130):                                                      # one network can't flood the counts
+        anon.post("/api/events", json={"event": "landing"})
+    assert store.counters("ev:")[next(k for k in store.counters("ev:") if k.endswith(":landing"))] < 125
+
+
+def test_in_app_banner_and_privacy_note_are_on_the_page(anon):
+    assert 'id="inappBanner"' in anon.get("/").text
+    assert "Anonymous daily totals" in anon.get("/privacy").text

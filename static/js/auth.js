@@ -2,6 +2,7 @@
 import { $, state } from "./core.js";
 import { api } from "./api.js";
 import { init, toast } from "./main.js";
+import { countLanding, showInAppBanner, track } from "./inapp.js";
 import { resumeActiveJob } from "./recording.js";
 
 /* ------------------------------------------------------------------ accounts */
@@ -61,6 +62,7 @@ $("authForm").onsubmit = async (e) => {
 /* ------------------------------------------------------------------ guests: try first, sign up after */
 async function startGuest(btn) {
   btn.disabled = true;
+  track("try");
   try {
     await api("/api/auth/guest", { method: "POST" });
     location.reload();
@@ -87,6 +89,7 @@ async function refreshGuestBar() {
   $("guestBar").classList.remove("hidden");
 }
 document.addEventListener("tts:take-done", () => {
+  track("feedback");
   refreshGuestBar();
   if (isGuest) toast("Like it? Save your progress with a free account — your takes come with you.");
 });
@@ -136,6 +139,7 @@ $("deleteAccountBtn").onclick = async () => {
 };
 
 export async function boot() {
+  countLanding(showInAppBanner());
   const [me, cfg] = await Promise.all([api("/api/auth/me"), api("/api/config").catch(() => ({}))]);
   guestsOn = !!cfg.guests;
   guestLimit = cfg.guest_take_limit || 3;

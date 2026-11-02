@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
 
 from coach import analysis, auth, llm, transcribe
@@ -17,6 +17,11 @@ from coach.service import InputError
 from coach.storage import UserStore
 
 from .deps import Context, get_ctx, user_now, user_store
+
+# ----------------------------------------------------------------------------- anonymous funnel counts
+# Daily totals only — no cookie, no user id, no IP stored — so we can see where visitors drop off.
+FUNNEL = ("landing", "landing_inapp", "try", "record_start", "mic_blocked", "feedback")
+_event_limit = auth.RateLimiter(120, 60 * 60)        # per IP and hour, in memory only
 
 router = APIRouter(tags=["practice"])
 
@@ -33,6 +38,22 @@ def config():
             "auth_mode": auth.mode(), "daily_take_limit": auth.daily_limit(),
             "guests": auth.guests_enabled(), "guest_take_limit": auth.guest_daily_limit(),
             "beta": {k: v for k, v in auth.beta().items() if k != "max_users"}}
+
+
+@router.post("/api/events", status_code=204)
+async def event(request: Request, c: Context = Depends(get_ctx)):
+    try:
+        name = str((await request.json()).get("event", ""))
+    except Exception:  # noqa: BLE001 — a beacon with a bad body is just ignored
+        name = ""
+    ip = request.client.host if request.client else "unknown"
+    if name in FUNNEL and not _event_limit.blocked(ip):
+        _event_limit.hit(ip)
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        day = datetime.now(ZoneInfo(os.getenv("STATS_TZ", "America/Los_Angeles"))).date().isoformat()
+        c.store.bump(f"ev:{day}:{name}")
+    return Response(status_code=204)
 
 
 @router.get("/api/prompt")

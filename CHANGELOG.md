@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — help visitors from social apps, and see where people drop off
+
+- **Social-app browsers:** inside LinkedIn, Facebook, Instagram and other apps' built-in browsers the microphone
+  often doesn't work. A banner now says so, with **Open in Chrome** on Android, "⋯ → Open in Safari" on iPhone,
+  **Copy link**, and a reminder that typing works.
+- **Anonymous funnel counts:** opened → tried → started recording → got feedback, plus "inside a social app" and
+  "mic blocked". Bare daily totals in the database (no cookie, no IP, no user id), rate-limited per network.
+  The Privacy page says so.
+- **Traffic report:** `sudo python3 deploy/oracle/stats.py [days]` on the server — visitors (bots and referrer
+  spam filtered), new guests and accounts, takes, AI-coached takes, and the drop-off table.
+
 ## Unreleased — free AI coaching (Groq)
 
 - **New provider: Groq**, free tier, `openai/gpt-oss-120b` by default (`GROQ_API_KEY`, `GROQ_MODEL`) — Groq

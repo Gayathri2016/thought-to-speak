@@ -337,6 +337,17 @@ class Store:
         with _lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, json.dumps(value)))
 
+    def bump(self, key: str) -> int:
+        """Atomically add one to an anonymous counter (stored as a number in meta)."""
+        with _lock, self._conn() as c:
+            c.execute("""INSERT INTO meta VALUES (?, '1')
+                         ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1""", (key,))
+            return int(c.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()[0])
+
+    def counters(self, prefix: str) -> dict:
+        with self._conn() as c:
+            return {r[0]: int(r[1]) for r in c.execute("SELECT key, value FROM meta WHERE key LIKE ?", (prefix + "%",))}
+
     # ---------- users & sessions ----------
     def create_user(self, email: str, password_hash: str, name: str | None = None) -> dict:
         """Create an account. The very first account inherits any attempts recorded before accounts existed."""

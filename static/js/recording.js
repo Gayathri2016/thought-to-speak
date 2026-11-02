@@ -1,4 +1,5 @@
 /* Thought → Speak — recording.js: Practice: prompts and modes, the microphone and live transcript, recording, submitting takes. */
+import { track } from "./inapp.js";
 import { $, esc, fmtTime, state } from "./core.js";
 import { api, pollJob, rememberJob, submitJob } from "./api.js";
 import { createTakeController } from "./takes.js";
@@ -177,6 +178,7 @@ export function setupSpeech() {
     error: (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
       stopRecording();
+      if (e.error === "not-allowed") track("mic_blocked");
       $("status").textContent = e.error === "not-allowed"
         ? "Microphone permission denied. Allow mic access in your browser." : `Speech error: ${e.error}`;
     },
@@ -195,6 +197,7 @@ export async function startRecording() {
     await state.speech?.stop();
     await startCapture();
   } catch (e) {
+    track("mic_blocked");
     $("status").textContent = e.name === "NotAllowedError" ? "Microphone permission denied. Allow mic access in your browser."
       : `Could not open the microphone: ${e.message}`;
     return;
@@ -202,6 +205,7 @@ export async function startRecording() {
     state.starting = false;
   }
   state.recording = true;
+  track("record_start");
   if (state.speech) { try { state.speech.start(); } catch (_) {} }
   setRecordButton(true);
   $("status").textContent = "Listening… speak naturally.";
