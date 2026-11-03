@@ -3,12 +3,14 @@ import { $, DIMS, esc, fmtTime, state } from "./core.js";
 import { api } from "./api.js";
 import { practiceWith, startRetry } from "./recording.js";
 import { scoreHeadline } from "./habit.js";
+import { renderVoiceCoach, stopCoach } from "./voicecoach.js";
 
 export function renderAnalysis(a) {
   $("emptyState").classList.add("hidden"); $("results").classList.remove("hidden");
   $("warning").textContent = a.warning || ""; $("warning").classList.toggle("hidden", !a.warning);
   revealScore(a.overall_score);
   $("scoreHeadline").textContent = scoreHeadline(a.overall_score);
+  renderVoiceCoach(a, scoreHeadline(a.overall_score));
   $("ring").setAttribute("aria-label", `Overall score ${a.overall_score} out of 100`);
 
   const ra = a.kind === "read_aloud";
@@ -111,7 +113,7 @@ export function sayItHtml(a, id) {
   const intro = !parts ? "Same facts, better shape."
     : `Your answer in ${esc(a.framework_name || "the scenario")} order (about ${secs} seconds). ` +
       (ai ? "Lines marked “suggested” fill a missing part — say them your way."
-          : "Lines marked “add this” are for you to fill in — say them your way.");
+          : "“Suggested” lines and “add this” gaps are for you to say your way.");
   return `<div class="fc-row say" id="${id}Say"><span class="fc-ico" aria-hidden="true">💬</span><div>
     <span class="eyebrow">Say it like this</span>
     <p class="small muted say-intro">${intro}</p>
@@ -440,6 +442,7 @@ export function wordsHtml(text, focus = [], statusByIndex = null) {
 export let voiceCache = null;
 export function speak(text, rate = 0.9) {
   if (!("speechSynthesis" in window)) return;
+  stopCoach();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US"; u.rate = rate;

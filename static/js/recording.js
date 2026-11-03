@@ -1,5 +1,6 @@
 /* Thought → Speak — recording.js: Practice: prompts and modes, the microphone and live transcript, recording, submitting takes. */
 import { track } from "./inapp.js";
+import { autoOn, playCoach, stopCoach } from "./voicecoach.js";
 import { $, esc, fmtTime, state } from "./core.js";
 import { api, pollJob, rememberJob, submitJob } from "./api.js";
 import { createTakeController } from "./takes.js";
@@ -193,6 +194,7 @@ $("recordBtn").onclick = () => (state.recording ? stopRecording() : startRecordi
 export async function startRecording() {
   if (state.recording || state.starting || state.analyzing || takes.busy) return;
   state.starting = true;
+  stopCoach();                                     // the microphone must never hear the spoken feedback
   try {
     await state.speech?.stop();
     await startCapture();
@@ -328,6 +330,7 @@ export function showJobResult(job) {
     ? "Compared with your previous take ↓" : "Saved. Now retry — don't copy, re-speak.";
   if (r.attempt) refreshDay({ celebrate: true });   // the day strip and the daily-goal moment
   document.dispatchEvent(new Event("tts:take-done"));
+  if (autoOn()) playCoach(r.analysis, $("scoreHeadline").textContent);   // hear it, no reading needed
   if (innerWidth < 900) $("resultsCard").scrollIntoView({ behavior: "smooth" });
 }
 

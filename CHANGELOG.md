@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — hear your feedback
+
+- **Spoken coach:** after every take the feedback is read aloud — your score, what worked, the one thing to fix,
+  what to do on the next take, and "here's one way to say it" — in under a minute, in the browser's own voice
+  (free, nothing leaves the device). The card being spoken is highlighted. **🎧 Hear my feedback** replays it,
+  1× / 1.25× speed.
+- **Listen or Read:** a switch at the top of the feedback. **Listen** (default) plays it automatically with
+  captions, keeps Retry one tap away, and folds the written cards under "Show written feedback". **Read** is the
+  full written layout with no auto-play. The choice is remembered on this device.
+- The coach stops talking the moment you start recording, so the microphone never hears it.
+
 ## Unreleased — help visitors from social apps, and see where people drop off
 
 - **Social-app browsers:** inside LinkedIn, Facebook, Instagram and other apps' built-in browsers the microphone
