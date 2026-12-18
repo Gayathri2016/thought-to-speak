@@ -191,9 +191,9 @@ def guests_enabled() -> bool:
 def guest_daily_limit() -> int:
     """Takes per day before a guest is asked to create a (free) account."""
     try:
-        return max(1, int(os.getenv("GUEST_TAKE_LIMIT", "3")))
+        return max(1, int(os.getenv("GUEST_TAKE_LIMIT", "5")))   # 5 = a full set of interview questions
     except ValueError:
-        return 3
+        return 5
 
 
 def limit_for(user: dict | None) -> int:

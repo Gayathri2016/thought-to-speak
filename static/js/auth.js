@@ -3,11 +3,12 @@ import { $, state } from "./core.js";
 import { api } from "./api.js";
 import { init, toast } from "./main.js";
 import { countLanding, showInAppBanner, track } from "./inapp.js";
+import { markFirstTake } from "./firsttake.js";
 import { resumeActiveJob } from "./recording.js";
 
 /* ------------------------------------------------------------------ accounts */
 export let authView = "signup";
-let guestsOn = false, isGuest = false, guestLimit = 3;
+let guestsOn = false, isGuest = false, guestLimit = 5;
 const VIEWS = {
   signup: { title: "Create your account", sub: "Practice out loud, get coached on content and voice, and track your progress.",
     submit: "Create account", switchText: "Already have an account?", switchLink: "Sign in" },
@@ -35,6 +36,7 @@ export function showAuth(view = "signup", message = "") {
   const offerGuest = guestsOn && !isGuest && view !== "signin";
   $("guestBox").classList.toggle("hidden", !offerGuest);
   $("tryHero").classList.toggle("hidden", !offerGuest);
+  $("tryInterview").classList.toggle("hidden", !offerGuest);
   if (!offerGuest) setTimeout(() => $(newAccount ? "authName" : "authEmail").focus({ preventScroll: true }), 0);
 }
 function hideAuth() {
@@ -60,11 +62,12 @@ $("authForm").onsubmit = async (e) => {
 };
 
 /* ------------------------------------------------------------------ guests: try first, sign up after */
-async function startGuest(btn) {
+async function startGuest(btn, kind = "take") {
   btn.disabled = true;
   track("try");
   try {
     await api("/api/auth/guest", { method: "POST" });
+    markFirstTake(kind);                    // the next page load opens straight on one question (or the interview helper)
     location.reload();
   } catch (err) {
     $("authError").textContent = err.message; $("authError").classList.remove("hidden");
@@ -73,6 +76,7 @@ async function startGuest(btn) {
 }
 $("tryBtn").onclick = () => startGuest($("tryBtn"));
 $("tryHero").onclick = () => startGuest($("tryHero"));
+$("tryInterview").onclick = () => startGuest($("tryInterview"), "interview");
 $("guestSave").onclick = () => showAuth("upgrade");
 $("saveAccountBtn").onclick = () => { $("accountPop").classList.add("hidden"); showAuth("upgrade"); };
 
@@ -142,7 +146,7 @@ export async function boot() {
   countLanding(showInAppBanner());
   const [me, cfg] = await Promise.all([api("/api/auth/me"), api("/api/config").catch(() => ({}))]);
   guestsOn = !!cfg.guests;
-  guestLimit = cfg.guest_take_limit || 3;
+  guestLimit = cfg.guest_take_limit || 5;
   $("authBeta").classList.toggle("hidden", !cfg.beta?.on);
   if (me.mode === "accounts" && !me.user) return showAuth("signup");
   showAccount(me);

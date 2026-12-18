@@ -22,7 +22,7 @@ export function setMode(mode, prompt) {
   $("modeChips").classList.toggle("hidden", ra);
   $("customPromptBtn").classList.toggle("hidden", ra);
   $("promptLabel").textContent = ra ? "Read this aloud" : "Your prompt";
-  if (ra) return setReadAloud(prompt);
+  if (ra) { document.dispatchEvent(new CustomEvent("tts:mode", { detail: mode })); return setReadAloud(prompt); }
   state.mode = mode; state.lastMode = mode;
   try { localStorage.setItem("tts-mode", mode); } catch (_) {}
   document.querySelectorAll("#modeChips .chip").forEach((c) => {
@@ -41,6 +41,7 @@ export function setMode(mode, prompt) {
   $("timeTarget").style.left = `${(lo / max) * 100}%`;
   $("timeTarget").style.width = `${((hi - lo) / max) * 100}%`;
   setPrompt(prompt || m.prompts[Math.floor(Math.random() * m.prompts.length)]);
+  document.dispatchEvent(new CustomEvent("tts:mode", { detail: mode }));
 }
 
 /* Practice context: a lesson exercise, today's warm-up, or a review drill. */

@@ -56,6 +56,31 @@ async def event(request: Request, c: Context = Depends(get_ctx)):
     return Response(status_code=204)
 
 
+# ----------------------------------------------------------------------------- interview practice
+_interview_limit = auth.RateLimiter(int(os.getenv("INTERVIEW_DAILY", "10")), 24 * 60 * 60)   # per person, a day
+
+
+@router.post("/api/interview/questions")
+async def interview_questions(request: Request, us: UserStore = Depends(user_store)):
+    """Paste a job description, get the 5 questions that interviewer is most likely to ask."""
+    from coach import interview
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        body = {}
+    jd = str((body or {}).get("job_description") or "")
+    if len(jd) > interview.MAX_JD_CHARS * 2:
+        raise HTTPException(413, "That's longer than a job description — paste just the posting.")
+    if _interview_limit.blocked(us.user_id):
+        raise HTTPException(429, "That's today's interview question sets. Practise these, and come back tomorrow for more.")
+    try:
+        out = await run_in_threadpool(interview.questions, jd)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    _interview_limit.hit(us.user_id)
+    return out
+
+
 @router.get("/api/prompt")
 def get_prompt(mode: str = "Interview", exclude: str | None = None):
     m = normalize_mode(mode)

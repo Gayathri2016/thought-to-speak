@@ -6,6 +6,8 @@ import { loadLearn, loadPronounce } from "./curriculum.js";
 import { loadHistory, loadProgress } from "./progress.js";
 import { clearCtx, setMode, setupSpeech } from "./recording.js";
 import { dayStatus, justReachedGoal, takesToday } from "./habit.js";
+import { enterFirstTake, exitFirstTake, firstTakeKind, pickFirstPrompt } from "./firsttake.js";
+import { initInterview, openForm } from "./interview.js";
 
 /* ------------------------------------------------------------------ theme */
 (function initTheme() {
@@ -100,7 +102,17 @@ export async function init() {
   $("historyMode").innerHTML += selectableModes.map((m) => `<option>${esc(m.name)}</option>`).join("");
   let saved = null;
   try { saved = localStorage.getItem("tts-mode"); } catch (_) {}
-  setMode(state.modes[saved] && state.modes[saved].selectable !== false ? saved : "Everyday Conversation");
+  const first = firstTakeKind();            // a brand-new guest: straight to one question, or the interview helper
+  if (first === "interview") {
+    setMode("Interview");
+  } else if (first === "take" && state.modes["Everyday Conversation"]) {
+    setMode("Everyday Conversation", pickFirstPrompt());
+    enterFirstTake();
+  } else {
+    setMode(state.modes[saved] && state.modes[saved].selectable !== false ? saved : "Everyday Conversation");
+  }
+  initInterview();
+  if (first === "interview") { exitFirstTake(); openForm(); }
   $("transcriptNote").textContent = state.config.transcriber === "none"
     ? "Live transcript is a draft: the browser may change words or leave out um/uh. Review it before analyzing; filler counts cover only the words captured."
     : "Live transcript is a draft. After you stop, we transcribe the recording for coaching. Recognition can still miss words and fillers; compare it with your recording.";

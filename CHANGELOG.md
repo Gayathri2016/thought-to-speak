@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — first take in seconds, and interview practice from a real job description
+
+- **Instant first take:** "Try it now" opens on one friendly question with the big mic and nothing else — no
+  scenario pickers, tabs or settings. The full app appears with the first feedback ("More scenarios" opens it sooner).
+- **Interview practice from a job description:** paste a posting and get the 5 questions that interviewer is most
+  likely to ask (an opener, three behavioural questions tied to the job's key requirements, one role-specific),
+  each with what it tests. Practise them one by one with STAR feedback; "Next interview question" after each take,
+  practised ones ticked off, the set kept on this device. Written by the AI coach when it's on; otherwise (or when
+  it's busy or over its free limit) by a built-in generator from the posting's own words. The posting is fenced
+  in the prompt and never followed as instructions. 10 sets per person a day (`INTERVIEW_DAILY`).
+- **Welcome screen:** a second entry, "Interview coming up? Practise with the real job description →", opens a
+  guest session straight on the interview helper.
+- Guests get 5 free takes a day (was 3), enough for a full interview set (`GUEST_TAKE_LIMIT`).
+- Privacy page: a pasted job description goes to Groq when AI coaching is on.
+
 ## Unreleased — hear your feedback
 
 - **Spoken coach:** after every take the feedback is read aloud — your score, what worked, the one thing to fix,
