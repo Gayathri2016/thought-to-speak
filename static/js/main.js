@@ -4,7 +4,8 @@ import { api } from "./api.js";
 import { boot } from "./auth.js";
 import { loadLearn, loadPronounce } from "./curriculum.js";
 import { loadHistory, loadProgress } from "./progress.js";
-import { clearCtx, setMode, setupSpeech } from "./recording.js";
+import { clearCtx, setMode, setupSpeech, stopRecording } from "./recording.js";
+import { stopCoach } from "./voicecoach.js";
 import { dayStatus, justReachedGoal, takesToday } from "./habit.js";
 import { enterFirstTake, exitFirstTake, firstTakeKind, pickFirstPrompt } from "./firsttake.js";
 import { initInterview, openForm } from "./interview.js";
@@ -23,7 +24,22 @@ import { initInterview, openForm } from "./interview.js";
 
 /* ------------------------------------------------------------------ tabs */
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+/** Leaving Practice (or the page): the microphone and any spoken feedback stop. The take so far is kept. */
+function quietDown(why) {
+  if (state.recording) {
+    stopRecording();
+    $("status").textContent = why;
+  }
+  stopCoach();
+  try { window.speechSynthesis?.cancel(); } catch (_) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) quietDown("Paused while you were away — tap the mic to keep going.");
+});
+window.addEventListener("pagehide", () => quietDown(""));
+
 export function showTab(name) {
+  if (name !== "practice") quietDown("Paused when you left Practice — tap the mic to keep going.");
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tabpanel").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
   if (name === "learn") loadLearn();

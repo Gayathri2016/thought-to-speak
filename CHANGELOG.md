@@ -9,6 +9,9 @@
 - **A network blip doesn't stop you:** the browser's speech service is retried up to 5 times per take, and if
   it stays unreachable the recording is kept so you can still get feedback.
 - **Your accent:** pick English (US, UK, India, Australia or Canada) under the mic; remembered on this device.
+- **Leaving Practice stops the mic and the voice:** switching to Learn, Pronounce, Progress or History — or
+  switching away from the browser tab — pauses the recording (the take so far is kept) and stops any spoken
+  feedback. Tap the mic to keep going.
 
 ## Unreleased — first take in seconds, and interview practice from a real job description
 
