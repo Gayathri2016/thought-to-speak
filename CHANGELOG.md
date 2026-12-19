@@ -9,6 +9,10 @@
 - **A network blip doesn't stop you:** the browser's speech service is retried up to 5 times per take, and if
   it stays unreachable the recording is kept so you can still get feedback.
 - **Your accent:** pick English (US, UK, India, Australia or Canada) under the mic; remembered on this device.
+- **Picks up where you left off:** a refresh — or a phone reloading the page after you switch apps — brings
+  back your section, scenario and prompt, the lesson you were in, your answer so far and your last feedback
+  (shown quietly, not replayed). Kept in this browser only, per account, for a day; signing out or deleting the
+  account clears it. A new prompt starts fresh.
 - **Leaving Practice stops the mic and the voice:** switching to Learn, Pronounce, Progress or History — or
   switching away from the browser tab — pauses the recording (the take so far is kept) and stops any spoken
   feedback. Tap the mic to keep going.

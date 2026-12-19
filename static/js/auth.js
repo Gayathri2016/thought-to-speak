@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { init, toast } from "./main.js";
 import { countLanding, showInAppBanner, track } from "./inapp.js";
 import { markFirstTake } from "./firsttake.js";
+import { clearSessions } from "./session.js";
 import { resumeActiveJob } from "./recording.js";
 
 /* ------------------------------------------------------------------ accounts */
@@ -131,13 +132,14 @@ $("accountBtn").onclick = (e) => {
   $("accountBtn").setAttribute("aria-expanded", open);
 };
 document.addEventListener("click", (e) => { if (!$("accountMenu").contains(e.target)) $("accountPop").classList.add("hidden"); });
-$("signOutBtn").onclick = async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); location.reload(); };
+$("signOutBtn").onclick = async () => { clearSessions(); await api("/api/auth/logout", { method: "POST" }).catch(() => {}); location.reload(); };
 $("deleteAccountBtn").onclick = async () => {
   const err = $("deleteError");
   if (!isGuest && !$("deletePw").value) { err.textContent = "Enter your password to confirm."; err.classList.remove("hidden"); return; }
   if (!confirm(isGuest ? "Delete your guest practice permanently?" : "Delete your account and all your practice permanently?")) return;
   try {
     await api("/api/auth/account", { method: "DELETE", body: JSON.stringify({ password: $("deletePw").value }) });
+    clearSessions();
     location.reload();
   } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
 };
@@ -149,6 +151,7 @@ export async function boot() {
   guestLimit = cfg.guest_take_limit || 5;
   $("authBeta").classList.toggle("hidden", !cfg.beta?.on);
   if (me.mode === "accounts" && !me.user) return showAuth("signup");
+  state.userId = me.user?.id || null;            // remembered sessions are kept per account
   showAccount(me);
   await init();
   resumeActiveJob();

@@ -4,11 +4,13 @@ import { api } from "./api.js";
 import { boot } from "./auth.js";
 import { loadLearn, loadPronounce } from "./curriculum.js";
 import { loadHistory, loadProgress } from "./progress.js";
-import { clearCtx, setMode, setupSpeech, stopRecording } from "./recording.js";
+import { clearCtx, practiceWith, setMode, setupSpeech, showJobResult, stopRecording } from "./recording.js";
+import { openLesson } from "./curriculum.js";
 import { stopCoach } from "./voicecoach.js";
 import { dayStatus, justReachedGoal, takesToday } from "./habit.js";
 import { enterFirstTake, exitFirstTake, firstTakeKind, pickFirstPrompt } from "./firsttake.js";
 import { initInterview, openForm } from "./interview.js";
+import { loadSession, saveSession, watchSession } from "./session.js";
 
 /* ------------------------------------------------------------------ theme */
 (function initTheme() {
@@ -48,6 +50,7 @@ export function showTab(name) {
   if (name === "history") loadHistory();
   $("dayStrip").dataset.tab = name;
   window.scrollTo({ top: 0 });
+  document.dispatchEvent(new CustomEvent("tts:tab", { detail: name }));
 }
 
 /* ------------------------------------------------------------------ the day strip: goal, streak, next step */
@@ -119,7 +122,11 @@ export async function init() {
   let saved = null;
   try { saved = localStorage.getItem("tts-mode"); } catch (_) {}
   const first = firstTakeKind();            // a brand-new guest: straight to one question, or the interview helper
-  if (first === "interview") {
+  const resume = first ? null : loadSession();   // otherwise pick up where you left off (refresh, phone reload)
+  if (resume && (state.modes[resume.mode] || resume.ctx)) {
+    try { practiceWith({ mode: resume.mode, prompt: resume.prompt, ctx: resume.ctx, challenge: resume.challenge }); }
+    catch (_) { setMode(state.modes[saved] ? saved : "Everyday Conversation"); }
+  } else if (first === "interview") {
     setMode("Interview");
   } else if (first === "take" && state.modes["Everyday Conversation"]) {
     setMode("Everyday Conversation", pickFirstPrompt());
@@ -135,5 +142,22 @@ export async function init() {
   setupSpeech();
   showTab("practice");
   refreshDay();
+  if (resume) await restoreSession(resume);
+  watchSession();
+}
+
+/** Bring back the last feedback, the answer you were writing, and the section you were in. */
+async function restoreSession(s) {
+  if (s.lastJobId) {
+    try {
+      const job = await api(`/api/jobs/${encodeURIComponent(s.lastJobId)}`);
+      const p = job.result?.attempt?.prompt;
+      if (job.status === "completed" && job.result && (!p || p === s.prompt)) showJobResult(job, { restored: true });
+    } catch (_) { /* the take was deleted, or the job expired: nothing to show */ }
+  }
+  if (s.transcript && s.transcript !== $("transcript").value) $("transcript").value = s.transcript;
+  if (s.tab && s.tab !== "practice") showTab(s.tab);
+  if (s.tab === "learn" && s.lessonId) { try { await openLesson(s.lessonId); } catch (_) {} }
+  saveSession();
 }
 boot().catch((e) => { $("status").textContent = `Failed to load: ${e.message}`; });

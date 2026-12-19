@@ -103,6 +103,7 @@ export function newChain() {
 }
 
 export function resetTake() {
+  state.lastJobId = null;
   stopRecording();
   state.speech?.discard();                    // late results from the old take must not fill the next one
   $("transcript").value = ""; $("interim").classList.add("hidden");
@@ -343,9 +344,10 @@ export async function analyze() {
   }
 }
 
-export function showJobResult(job) {
+export function showJobResult(job, { restored = false } = {}) {
   rememberJob(null);
   const r = job.result;
+  if (r && job.id) state.lastJobId = job.id;     // remembered, so a refresh brings this feedback back
   if (job.status === "failed" || !r) {          // failed, or the take was deleted — the next Analyze is a new job
     $("status").textContent = job.error || "Analysis failed — please try again.";
     return;
@@ -373,6 +375,10 @@ export function showJobResult(job) {
   else $("compareCard").classList.add("hidden");
   $("status").textContent = !r.attempt ? "Analyzed (not saved)." : r.attempt.attempt_no > 1
     ? "Compared with your previous take ↓" : "Saved. Now retry — don't copy, re-speak.";
+  if (restored) {                                   // back after a refresh: show it quietly, no replay or celebration
+    $("status").textContent = "Here's where you left off — your last feedback is below. Tap the mic to try again.";
+    return;
+  }
   if (r.attempt) refreshDay({ celebrate: true });   // the day strip and the daily-goal moment
   document.dispatchEvent(new Event("tts:take-done"));
   if (autoOn()) playCoach(r.analysis, $("scoreHeadline").textContent);   // hear it, no reading needed
