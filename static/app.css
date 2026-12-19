@@ -819,3 +819,10 @@ body.first-take #transcript { min-height: 0; }
 .iv-q { display: grid; gap: 2px; font-size: 14.5px; }
 .iv-why { font-size: 12.5px; }
 .iv-tick { color: var(--accent); font-weight: 800; }
+
+/* ---------------------------------------------------------------- live transcript */
+.sr-lang { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.sr-lang select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); }
+#transcript[readonly] { background: var(--surface-2, var(--surface)); }
+body.first-take .sr-lang { display: none; }

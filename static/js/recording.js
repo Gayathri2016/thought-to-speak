@@ -152,39 +152,76 @@ export function startRetry() {
 }
 
 /* ------------------------------------------------------------------ speech + timer */
+const SR_LANGS = { "en-US": "English (US)", "en-GB": "English (UK)", "en-IN": "English (India)",
+                   "en-AU": "English (Australia)", "en-CA": "English (Canada)" };
+export function speechLang() {
+  try { const v = localStorage.getItem("tts-sr-lang"); if (SR_LANGS[v]) return v; } catch (_) {}
+  return "en-US";
+}
+function setupLangPicker() {
+  const sel = $("srLang");
+  if (!sel) return;
+  sel.innerHTML = Object.entries(SR_LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  sel.value = speechLang();
+  sel.onchange = () => {
+    try { localStorage.setItem("tts-sr-lang", sel.value); } catch (_) {}
+    if (state.rec) state.rec.lang = sel.value;      // takes effect on the next take (or restart)
+  };
+}
 export function setupSpeech() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!navigator.mediaDevices?.getUserMedia) {
     $("recordBtn").disabled = true;
     $("status").textContent = "Microphone recording isn't available in this browser. You can type or paste.";
   }
+  setupLangPicker();
   if (!SR) {
     state.noSR = true;
+    $("srLangRow")?.classList.add("hidden");
     $("status").textContent = state.config.transcriber === "none"
       ? "No live transcript in this browser and no Whisper configured — use Chrome/Edge, or type your answer."
       : "Live transcript unavailable here — your recording will be transcribed by Whisper after you stop.";
     return;
   }
   const rec = new SR();
-  rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+  rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.lang = speechLang();
+  // The box shows confirmed words plus, in the moment, the words still being recognised — so text keeps up with
+  // you. Only confirmed words are kept: the live tail is replaced as the browser settles on what you said.
+  let live = 0;                                    // length of the unconfirmed tail currently shown in the box
+  const confirmedText = () => {
+    const ta = $("transcript");
+    if (live > ta.value.length) live = 0;          // the box was cleared ("Start over") since
+    return ta.value.slice(0, ta.value.length - live);
+  };
   state.speech = createSpeechSession({
     recognition: rec,
     append: (finalText) => {
-      const ta = $("transcript");
-      ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + finalText;
+      const base = confirmedText().trim();
+      $("transcript").value = (base ? base + " " : "") + finalText;
+      live = 0;
     },
     preview: (interim) => {
-      $("interim").textContent = interim ? `…${interim}` : "";
-      $("interim").classList.toggle("hidden", !interim);
+      const base = confirmedText();
+      const tail = interim ? (base.trim() ? " " : "") + interim : "";
+      $("transcript").value = base + tail;
+      live = tail.length;
+      $("interim").classList.add("hidden");
     },
     error: (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
+      if (e.error === "network" && state.recording && (state.srRetries = (state.srRetries || 0) + 1) <= 5) {
+        $("status").textContent = "Connection blip — still recording. Keep talking.";   // the restart below resumes it
+        return;
+      }
       stopRecording();
       if (e.error === "not-allowed") track("mic_blocked");
       $("status").textContent = e.error === "not-allowed"
-        ? "Microphone permission denied. Allow mic access in your browser." : `Speech error: ${e.error}`;
+        ? "Microphone permission denied. Allow mic access in your browser."
+        : e.error === "network" ? "The browser's speech service isn't reachable. Your recording is saved — tap “Get my feedback”, or type your answer."
+        : `Speech error: ${e.error}`;
     },
-    ended: () => { if (state.recording) { try { state.speech.start(); } catch (_) {} } },
+    ended: () => { if (state.recording) { try { state.speech.start(); } catch (_) { setTimeout(() => { try { state.speech.start(); } catch (_) {} }, 150); } } },
     timedOut: () => { $("transcriptNote").textContent = "The browser did not confirm the last words in time. Review the ending before analyzing; unconfirmed words were not added."; },
   });
   state.rec = rec;
@@ -196,10 +233,16 @@ export async function startRecording() {
   if (state.recording || state.starting || state.analyzing || takes.busy) return;
   state.starting = true;
   stopCoach();                                     // the microphone must never hear the spoken feedback
+  let listening = false;
   try {
     await state.speech?.stop();
+    state.srRetries = 0;
+    $("transcript").readOnly = true;              // the box fills as you speak; edit it after you stop
+    if (state.speech) { try { state.speech.start(); listening = true; } catch (_) {} }
     await startCapture();
   } catch (e) {
+    if (listening) state.speech.discard();
+    $("transcript").readOnly = false;
     track("mic_blocked");
     $("status").textContent = e.name === "NotAllowedError" ? "Microphone permission denied. Allow mic access in your browser."
       : `Could not open the microphone: ${e.message}`;
@@ -209,7 +252,7 @@ export async function startRecording() {
   }
   state.recording = true;
   track("record_start");
-  if (state.speech) { try { state.speech.start(); } catch (_) {} }
+  if (state.speech && !listening) { try { state.speech.start(); } catch (_) {} }
   setRecordButton(true);
   $("status").textContent = "Listening… speak naturally.";
   state.tickStart = performance.now();
@@ -225,6 +268,7 @@ export function stopRecording() {
   state.spokeSeconds = state.elapsed;
   clearInterval(state.timerId);
   setRecordButton(false);
+  $("transcript").readOnly = false;
   $("interim").classList.add("hidden");
   $("status").textContent = "Stopped. Tap “Get my feedback” when you're ready — or tap the mic to keep going.";
   renderTimer();
@@ -365,8 +409,9 @@ registerProcessor("tts-rec", TTSRec);`;
 
 export async function startCapture() {
   const stream = await navigator.mediaDevices.getUserMedia({
-    // AGC off on purpose: it would hide the volume drop we want to measure.
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+    // Auto gain on: in Chrome the recogniser shares this microphone's settings, and with AGC off a soft voice
+    // reached it too quietly and words were missed. (Volume trends are measured relative to your own level.)
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
   const ctx = new AudioContext();
   const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: "application/javascript" }));

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — a faster, more reliable live transcript
+
+- **Words appear as you speak:** the transcript box shows what the browser is hearing in the moment, then settles
+  on the confirmed words (only confirmed words are kept). The box is read-only while recording; edit it after.
+- **No lost first words:** listening starts the moment you tap the mic, while the recorder warms up.
+- **A soft voice is heard:** automatic volume levelling is on, so quiet speech reaches the recogniser.
+- **A network blip doesn't stop you:** the browser's speech service is retried up to 5 times per take, and if
+  it stays unreachable the recording is kept so you can still get feedback.
+- **Your accent:** pick English (US, UK, India, Australia or Canada) under the mic; remembered on this device.
+
 ## Unreleased — first take in seconds, and interview practice from a real job description
 
 - **Instant first take:** "Try it now" opens on one friendly question with the big mic and nothing else — no
