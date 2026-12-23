@@ -356,7 +356,7 @@ def coach(mode: str, sents: list[str], scores: dict, parts: list[dict], order_no
 # ----------------------------------------------------------------------------------------------- mentor
 def history_digest(history: list[dict]) -> dict:
     """Summarise recent free/lesson takes (newest last) for the mentor."""
-    takes = [h for h in history if (h.get("analysis") or {}).get("kind") != "read_aloud" and h.get("overall")]
+    takes = [h for h in history if (h.get("analysis") or {}).get("kind") not in ("read_aloud", "shadow") and h.get("overall")]
     if not takes:
         return {"count": 0}
     dims = ("structure", "clarity", "relevance", "answer_quality", "delivery")

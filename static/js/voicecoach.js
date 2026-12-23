@@ -45,7 +45,9 @@ export function coachScript(a, headline = "") {
   } else if (!a.challenge_mode && co.stronger_version) {
     out.push({ key: "say", text: `Here's one way to say it. ${sentence(co.stronger_version)}` });
   }
-  out.push({ key: "end", text: "Now tap retry, and say it in your own words." });
+  if (a.kind === "shadow" && a.intonation_tip) out.push({ key: "say", text: `Intonation: ${sentence(a.intonation_tip)}` });
+  out.push({ key: "end", text: a.kind === "shadow" ? "Now play the clip again and shadow it once more."
+    : "Now tap retry, and say it in your own words." });
   return out.filter((x) => x.text);
 }
 

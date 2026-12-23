@@ -81,6 +81,17 @@ async def interview_questions(request: Request, us: UserStore = Depends(user_sto
     return out
 
 
+@router.post("/api/punctuate")
+async def punctuate(request: Request):
+    """Full stops and capitals for a live (browser) transcript, which arrives without them. Words are unchanged."""
+    from coach import rewrite
+    try:
+        text = str((await request.json()).get("text") or "")[:20000]
+    except Exception:  # noqa: BLE001
+        raise HTTPException(400, "Send {\"text\": …}")
+    return {"text": rewrite.punctuate(text)}
+
+
 @router.get("/api/prompt")
 def get_prompt(mode: str = "Interview", exclude: str | None = None):
     m = normalize_mode(mode)

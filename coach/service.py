@@ -55,6 +55,10 @@ class AnalysisService:
         read_aloud = self.curriculum.is_read_aloud(lesson) or req.kind == "read_aloud"
         if read_aloud and not ((req.target_text or "").strip() or lesson):
             raise InputError(400, "A read-aloud drill needs the sentence to read (target_text).")
+        if req.kind == "shadow" and len((req.target_text or "").split()) < 3:
+            raise InputError(400, "Paste the lines you're shadowing first (a sentence or more).")
+        if req.kind != "shadow" and req.target_text and len(req.target_text) > 600:
+            raise InputError(400, "The sentence to read is too long (600 characters at most).")
         if not has_audio and len(req.transcript.split()) < self._min_words(req):
             raise InputError(400, "Speak or paste a response of at least a few words first.", "too_short")
         if req.kind == "baseline" and req.prompt.strip() not in {b["prompt"] for b in adaptive.BASELINE}:
@@ -66,7 +70,7 @@ class AnalysisService:
 
     @staticmethod
     def _min_words(req: AnalyzeRequest) -> int:
-        return 1 if req.kind == "read_aloud" or req.target_text else 3
+        return 1 if req.kind in ("read_aloud", "shadow") or req.target_text else 3
 
     # ------------------------------------------------------------------ audio
     def decode_upload(self, data: bytes):
@@ -168,7 +172,12 @@ class AnalysisService:
         kind = "lesson" if lesson else req.kind
         if lesson:
             mode = lesson["exercise"]["mode"]
-        if cur.is_read_aloud(lesson) or req.kind == "read_aloud":
+        if req.kind == "shadow" and not lesson:
+            from coach import shadowing
+            target = (req.target_text or "").strip()
+            result = shadowing.analyze(text, target, words, voice, (req.source or "").strip(), req.clip_seconds)
+            mode, prompt = "Shadowing", ((req.source or "").strip() or target)[:1000]
+        elif cur.is_read_aloud(lesson) or req.kind == "read_aloud":
             target = (req.target_text or "").strip() or (cur.read_aloud_texts(lesson)[0] if lesson else "")
             if not target:
                 raise InputError(400, "A read-aloud drill needs the sentence to read (target_text).")
@@ -177,7 +186,7 @@ class AnalysisService:
         else:
             spec = cur.spec(lesson) if lesson else None
             daily = [w["word"] for w in language.daily_words(now.date())]
-            history = [h for h in store.recent(12) if h.get("kind") != "read_aloud"][::-1]   # oldest → newest
+            history = [h for h in store.recent(12) if h.get("kind") not in ("read_aloud", "shadow")][::-1]   # oldest → newest
             result = analysis.analyze(text, mode, req.prompt.strip(), req.challenge_mode, req.duration_seconds, spec,
                                       voice, words, daily, history)
             prompt = req.prompt.strip()

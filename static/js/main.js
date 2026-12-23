@@ -10,6 +10,7 @@ import { stopCoach } from "./voicecoach.js";
 import { dayStatus, justReachedGoal, takesToday } from "./habit.js";
 import { enterFirstTake, exitFirstTake, firstTakeKind, pickFirstPrompt } from "./firsttake.js";
 import { initInterview, openForm } from "./interview.js";
+import { initShadow } from "./shadow.js";
 import { loadSession, saveSession, watchSession } from "./session.js";
 
 /* ------------------------------------------------------------------ theme */
@@ -134,7 +135,7 @@ export async function init() {
   } else {
     setMode(state.modes[saved] && state.modes[saved].selectable !== false ? saved : "Everyday Conversation");
   }
-  initInterview();
+  initInterview(); initShadow();
   if (first === "interview") { exitFirstTake(); openForm(); }
   $("transcriptNote").textContent = state.config.transcriber === "none"
     ? "Live transcript is a draft: the browser may change words or leave out um/uh. Review it before analyzing; filler counts cover only the words captured."

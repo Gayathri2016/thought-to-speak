@@ -111,6 +111,24 @@ MODES = {
             "Explain how you would design a rate limiter for a public API.",
         ],
     },
+    "Shadowing": {
+        "group": "Everyday life",
+        "goal": "Copy a speaker you admire — paste their lines, play the clip, and speak along. "
+                "You're coached on words, pace, pauses and intonation compared with the original, not on structure.",
+        "rubric": "Match the original passage word for word, at the speaker's pace, pausing where they pause, "
+                  "with the same rise and fall of the voice.",
+        "framework": ["Words", "Pace", "Pauses", "Intonation"],
+        "target_seconds": (20, 90),
+        # Practice passages written for this app (news-presenter style) for when you don't have a clip yet.
+        "prompts": [
+            "Good evening. Tonight, we begin with a story about water. Cities across the world are running short, "
+            "and the question is no longer if, but when. So what can be done? Let's take a closer look.",
+            "Here is the big picture. Prices went up again this month, but wages did not. For families, that means "
+            "hard choices at the grocery store. And economists say it may get worse before it gets better.",
+            "Technology is moving fast. Faster than the rules that are meant to guide it. Governments are trying to "
+            "catch up, but here's the thing: by the time a law is written, the technology has already changed.",
+        ],
+    },
     "Toastmasters": {
         "goal": "Deliver an impromptu Table Topics style speech.",
         "rubric": "A hook in the first sentence; one clear message; a short story or example; "

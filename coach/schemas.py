@@ -12,9 +12,11 @@ class AnalyzeRequest(BaseModel):
     duration_seconds: float | None = Field(None, ge=0, le=3600)
     chain_id: str | None = Field(None, max_length=64)   # set when this is a retry of an earlier attempt
     save: bool = True
-    kind: str = Field("free", pattern="^(free|lesson|warmup|review|read_aloud|baseline|weekly)$")
+    kind: str = Field("free", pattern="^(free|lesson|warmup|review|read_aloud|shadow|baseline|weekly)$")
     lesson_id: str | None = Field(None, max_length=64)
-    target_text: str | None = Field(None, max_length=600)   # read-aloud drills: the sentence to read
+    target_text: str | None = Field(None, max_length=3000)  # read-aloud: the sentence · shadowing: the passage
+    source: str | None = Field(None, max_length=200)        # shadowing: who / which video you're shadowing
+    clip_seconds: float | None = Field(None, ge=1, le=1800)  # shadowing: how long the original clip is
     idempotency_key: str | None = Field(None, min_length=8, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
 
 

@@ -147,7 +147,7 @@ class Store:
                 a = json.loads(r["analysis_json"] or "{}")
             except ValueError:
                 a = {}
-            if r["kind"] == "read_aloud" or a.get("kind") == "read_aloud":
+            if {r["kind"], a.get("kind")} & {"read_aloud", "shadow"}:
                 basis, model = "heuristic", None
                 version = f"pronunciation-{scoring.LEGACY}"
             elif provider.startswith(("openai:", "anthropic:")):

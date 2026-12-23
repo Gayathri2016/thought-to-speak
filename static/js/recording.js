@@ -8,6 +8,7 @@ import { createSpeechSession } from "./speech.js";
 import { openLesson, renderLessonResult } from "./curriculum.js";
 import { refreshDay, showTab } from "./main.js";
 import { scoreHeadline } from "./habit.js";
+import { SHADOW, shadowBody, shadowReady, useSample } from "./shadow.js";
 import { renderAnalysis, renderComparison, renderFocus, renderLanguage, renderPronunciation, renderVoice, speak, syncMore, wordsHtml } from "./results.js";
 
 export const READ_ALOUD = "Read aloud";
@@ -20,8 +21,9 @@ export const takes = createTakeController({
 export function setMode(mode, prompt) {
   const ra = mode === READ_ALOUD;
   $("modeChips").classList.toggle("hidden", ra);
-  $("customPromptBtn").classList.toggle("hidden", ra);
+  $("customPromptBtn").classList.toggle("hidden", ra || mode === SHADOW);
   $("promptLabel").textContent = ra ? "Read this aloud" : "Your prompt";
+  $("frameworkLabel").textContent = mode === SHADOW ? "Compared with the original:" : "Try this order:";
   if (ra) { document.dispatchEvent(new CustomEvent("tts:mode", { detail: mode })); return setReadAloud(prompt); }
   state.mode = mode; state.lastMode = mode;
   try { localStorage.setItem("tts-mode", mode); } catch (_) {}
@@ -126,6 +128,7 @@ $("newPromptBtn").onclick = async () => {
   clearCtx(); setMode(state.mode);
   const r = await api(`/api/prompt?mode=${encodeURIComponent(state.mode)}&exclude=${encodeURIComponent(state.prompt)}`);
   setPrompt(r.prompt);
+  if (state.mode === SHADOW) useSample(r.prompt);
 };
 $("customPromptBtn").onclick = () => {
   if (!state.customPrompt) {
@@ -260,6 +263,16 @@ export async function startRecording() {
   state.timerId = setInterval(renderTimer, 250);
 }
 
+/* Browser speech-to-text has no full stops or capitals: add them once you stop (your words stay the same). */
+export async function punctuateTranscript() {
+  const box = $("transcript"), text = box.value;
+  if (text.split(/\s+/).filter(Boolean).length < 4 || /[.!?]/.test(text)) return;
+  try {
+    const r = await api("/api/punctuate", { method: "POST", body: JSON.stringify({ text }) });
+    if (r.text && box.value === text && !state.recording) box.value = r.text;   // you may have typed meanwhile
+  } catch (_) { /* keep the unpunctuated text */ }
+}
+
 export function stopRecording() {
   if (!state.recording) return state.speech?.stop() || Promise.resolve();
   state.recording = false;
@@ -273,7 +286,7 @@ export function stopRecording() {
   $("interim").classList.add("hidden");
   $("status").textContent = "Stopped. Tap “Get my feedback” when you're ready — or tap the mic to keep going.";
   renderTimer();
-  return drained;
+  return drained.then(punctuateTranscript);
 }
 
 export function setRecordButton(on) {
@@ -313,7 +326,11 @@ export async function analyze() {
     const transcript = $("transcript").value.trim();
     const hasAudio = audioSeconds() > 1.5;
     const canTranscribe = state.config.transcriber !== "none";
-    const minWords = state.mode === READ_ALOUD ? 1 : 3;
+    if (state.mode === SHADOW && !shadowReady()) {
+      $("status").textContent = "Paste the lines you're shadowing first (step 1), so the coach can compare you with the speaker.";
+      return;
+    }
+    const minWords = state.mode === READ_ALOUD || state.mode === SHADOW ? 1 : 3;
     if (transcript.split(/\s+/).filter(Boolean).length < minWords && !(hasAudio && canTranscribe)) {
       $("status").textContent = hasAudio ? "No transcript captured — use Chrome/Edge for live transcription, set up Whisper, or type your answer."
         : "Speak or type a few sentences first.";
@@ -332,6 +349,7 @@ export async function analyze() {
       target_text: state.mode === READ_ALOUD ? state.prompt : null,
     };
     if (state.mode === READ_ALOUD && body.kind === "free") body.kind = "read_aloud";
+    if (state.mode === SHADOW && body.kind === "free") Object.assign(body, shadowBody());
     showJobResult(await takes.run(body, hasAudio));
   } catch (e) {
     // a network error keeps the take's key, so pressing Analyze again re-attaches to the same job

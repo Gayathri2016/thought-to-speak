@@ -583,3 +583,25 @@ def mentor_rewrite(text: str, mode: str, spec: dict, cues: dict, prompt: str = "
     mismatch = intent_check(prompt, text)
     sc = script(text, mode, spec, cues, prompt, fixed, mismatch)
     return {"corrected": fixed, "script": sc, "off_topic": mismatch}
+
+
+# ------------------------------------------------------------------------------------- punctuation
+_ASK = QUESTION_START | {"is", "are", "can", "could", "would", "should", "will", "does", "have", "why", "where",
+                         "when", "who", "which", "was", "were"}
+
+
+def punctuate(text: str) -> str:
+    """Add full stops, question marks and capitals to speech-to-text that has none. Every word is kept exactly;
+    text that is already punctuated is returned unchanged."""
+    t = (text or "").strip()
+    words = t.split()
+    if len(words) < 4 or len(re.findall(r"[.!?]", t)) >= max(1, len(words) // 30):
+        return text
+    out = []
+    for ws in _split_clauses(words):
+        ws = [("I" + w[1:]) if re.fullmatch(r"i(['’](m|ve|ll|d))?", w, re.I) else w for w in ws]
+        ws[0] = ws[0][:1].upper() + ws[0][1:]
+        if not re.search(r"[.!?]$", ws[-1]):
+            ws[-1] = ws[-1].rstrip(",;:") + ("?" if _key(ws[0]) in _ASK and len(ws) > 2 else ".")
+        out.append(" ".join(ws))
+    return " ".join(out)

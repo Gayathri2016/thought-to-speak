@@ -15,6 +15,25 @@ export function renderAnalysis(a) {
 
   const ra = a.kind === "read_aloud";
   $("results").classList.toggle("read-aloud", ra);
+  $("results").classList.toggle("shadow", a.kind === "shadow");
+  if (a.kind === "shadow") {
+    const p = a.pronunciation, sc = a.shadow_scores || {}, pc = a.pace_match || {}, ph = a.phrasing;
+    $("dims").innerHTML = [["Words like the original", sc.words], ["Pace match", sc.pace], ["Pauses in the right places", sc.phrasing],
+      ["Intonation (rise and fall)", sc.intonation], ["Volume", sc.volume]].filter(([, v]) => v != null)
+      .map(([l, v]) => scoreBar(l, v)).join("") +
+      `<p class="small muted" style="margin:4px 0 0">Compared with ${a.source ? esc(a.source) : "the lines you pasted"} · ${p.correct} of ${p.total} words matched` +
+      (!a.voice ? " · record with the mic to also compare pace, pauses and intonation"
+        : pc.score == null ? " · add the clip length to compare your pace with the speaker's" : "") + "</p>";
+    $("metrics").innerHTML = [[p.correct + "/" + p.total, "words matched"], [p.missed.length, "missed"],
+      [p.substituted.length, "changed"], [pc.your_wpm || a.metrics.wpm || "—", "your words / min"],
+      [pc.original_wpm || "—", "speaker's words / min"],
+      ...(ph ? [[`${ph.pauses_kept}/${ph.pauses_expected}`, "pauses kept"]] : [])]
+      .map(([v, l]) => `<div class="metric"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+    $("provenanceLine").innerHTML = `<span class="small muted">Words: compared with your pasted lines. Pace, pauses and intonation: measured from your recording.${a.provider && !a.provider.startsWith("local") ? " Tips: AI coach." : ""}</span>`;
+    finishAnalysis(a);
+    if (a.intonation_tip) $("coachHint").textContent = `${a.coaching_hint} Intonation: ${a.intonation_tip}`;
+    return;
+  }
   if (ra) {
     const p = a.pronunciation;
     $("dims").innerHTML = [["Words recognised", p.accuracy], ["Delivery", a.delivery_score]].map(([l, v]) => `
@@ -483,7 +502,7 @@ document.addEventListener("keydown", (e) => {
 
 export function renderPronunciation(a) {
   const el = $("pronCard");
-  if (a.kind !== "read_aloud") { el.classList.add("hidden"); return; }
+  if (a.kind !== "read_aloud" && a.kind !== "shadow") { el.classList.add("hidden"); return; }
   const p = a.pronunciation;
   const statuses = p.words.map((w) => w.status);
   const problems = p.words.filter((w) => w.status !== "good");
@@ -511,7 +530,7 @@ export function scoreBar(label, v) {
 
 export function renderLanguage(a) {
   const el = $("languageCard"), L = a.language;
-  if (!L || a.kind === "read_aloud") { el.classList.add("hidden"); return; }
+  if (!L || a.kind === "read_aloud" || a.kind === "shadow") { el.classList.add("hidden"); return; }
   const v = L.vocabulary, sn = L.sentences, ch = a.challenge_mode;
   const chips = (xs, cls) => xs.map((x) => `<span class="chip ${cls}">${x}</span>`).join("");
   const lens = sn.lengths || [];

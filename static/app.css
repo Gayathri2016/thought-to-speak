@@ -826,3 +826,13 @@ body.first-take #transcript { min-height: 0; }
   background: var(--surface); color: var(--ink); }
 #transcript[readonly] { background: var(--surface-2, var(--surface)); }
 body.first-take .sr-lang { display: none; }
+
+/* Shadowing */
+.sh-box { margin: 12px 0 8px; display: grid; gap: 8px; }
+.sh-box textarea { width: 100%; font: inherit; }
+.sh-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sh-row input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line, #ddd); background: var(--card, #fff); color: inherit; }
+.btn-link { text-decoration: none; display: inline-flex; align-items: center; }
+body.shadowing #promptText { display: none; }
+#results.shadow #structureWrap, #results.shadow #outlineWrap { display: none; }

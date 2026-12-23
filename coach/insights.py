@@ -20,7 +20,7 @@ def _dt(s: str, tz=None) -> datetime:
 
 
 def is_read_aloud(a: dict) -> bool:
-    return a.get("kind") == "read_aloud" or (a.get("analysis") or {}).get("kind") == "read_aloud"
+    return bool({a.get("kind"), (a.get("analysis") or {}).get("kind")} & {"read_aloud", "shadow"})
 
 
 def _avg(xs):

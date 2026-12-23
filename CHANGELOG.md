@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — Shadowing, and full stops in the live transcript
+
+- **Shadowing scenario:** paste the lines of a clip you're copying (a news presenter, a YouTube talk), add the
+  speaker's name and the clip length if you like, play the clip and speak along. The coach compares you with the
+  original — words missed or changed, your pace against the speaker's, whether you paused at their commas and
+  full stops (and not inside phrases), the rise and fall of your voice, and fading volume. No STAR, structure or
+  grammar rewrite: they aren't your words. With AI coaching on, the tips name the exact words and how to stress
+  them. A video link stays on this device and only adds an “Open clip” button. Sample passages (written for this
+  app) are there when you have no clip. Shadowing takes don't change your speaking scores.
+- **Full stops and capitals in the live transcript:** when you stop recording, the browser's run-on text gets
+  full stops, question marks, capital letters and “I”. Your words are not changed; text that already has
+  punctuation is left alone.
+
 ## Unreleased — a faster, more reliable live transcript
 
 - **Words appear as you speak:** the transcript box shows what the browser is hearing in the moment, then settles

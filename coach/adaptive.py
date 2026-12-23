@@ -78,7 +78,7 @@ APPLIED_KEEP = 200
 
 def _scorable(attempt: dict) -> bool:
     a = attempt.get("analysis") or {}
-    return not (attempt.get("kind") == "read_aloud" or a.get("kind") == "read_aloud")
+    return not ({attempt.get("kind"), a.get("kind")} & {"read_aloud", "shadow"})
 
 
 def _apply(skills: dict, attempt: dict, tz) -> None:
