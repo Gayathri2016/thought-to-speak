@@ -2722,6 +2722,9 @@ def test_punctuate_adds_stops_and_keeps_words(client):
     out = client.post("/api/punctuate", json={"text": raw}).json()["text"]
     assert out.startswith("The biggest risk") and "next?" in out and out.endswith("review.") and " I would" in out
     assert out.lower().replace(".", "").replace("?", "").split() == raw.split()
+    chrome = "Hi everyone how are you today. I'm Gayatri I'm doing this presentation With minor changes."
+    assert client.post("/api/punctuate", json={"text": chrome}).json()["text"] == \
+        "Hi everyone, how are you today? I'm Gayatri. I'm doing this presentation with minor changes."
     done = "Already punctuated. Leave it."
     assert client.post("/api/punctuate", json={"text": done}).json()["text"] == done
 

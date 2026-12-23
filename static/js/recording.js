@@ -266,7 +266,7 @@ export async function startRecording() {
 /* Browser speech-to-text has no full stops or capitals: add them once you stop (your words stay the same). */
 export async function punctuateTranscript() {
   const box = $("transcript"), text = box.value;
-  if (text.split(/\s+/).filter(Boolean).length < 4 || /[.!?]/.test(text)) return;
+  if (text.split(/\s+/).filter(Boolean).length < 4) return;   // the server leaves well-punctuated text alone
   try {
     const r = await api("/api/punctuate", { method: "POST", body: JSON.stringify({ text }) });
     if (r.text && box.value === text && !state.recording) box.value = r.text;   // you may have typed meanwhile

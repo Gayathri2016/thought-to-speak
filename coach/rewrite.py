@@ -590,18 +590,59 @@ _ASK = QUESTION_START | {"is", "are", "can", "could", "would", "should", "will",
                          "when", "who", "which", "was", "were"}
 
 
+_GREET = {"hi", "hello", "hey"}
+_ADDRESSEE = {"everyone", "everybody", "all", "guys", "there", "team", "folks", "friends"}
+_SAYS_WHO = {"i'm", "it's", "we're", "he's", "she's", "they're", "that's", "there's"}
+_SMALL = {"with", "and", "the", "a", "an", "to", "of", "in", "on", "for", "but", "so", "because", "or", "at", "about"}
+
+
+def _greeting(ws: list[str]) -> int:
+    """How many words of 'Hi everyone' / 'Good morning all' open this sentence (0 if none)."""
+    k = [_key(w) for w in ws[:3]]
+    n = 1 if k[:1] and k[0] in _GREET else 2 if k[:2] in (["good", "morning"], ["good", "afternoon"], ["good", "evening"]) else 0
+    if n and len(k) > n and k[n] in _ADDRESSEE:
+        n += 1
+    return n if len(ws) > n + 1 else 0
+
+
+def _short_lead(ws: list[str]) -> list[list[str]]:
+    """'I'm Gayatri I'm doing this…' → two sentences (the clause splitter keeps 2-word openers on purpose)."""
+    if len(ws) >= 5 and _key(ws[0]) in _SAYS_WHO and (_key(ws[2]) in _SAYS_WHO or _key(ws[2]) in SUBJECTS):
+        return [ws[:2]] + _short_lead(ws[2:])
+    return [ws]
+
+
+def _finish(ws: list[str]) -> str:
+    ws = [("I" + w[1:]) if re.fullmatch(r"i(['’](m|ve|ll|d))?[.,!?]?", w, re.I) else w for w in ws]
+    ws = [w.lower() if i and _key(w) in _SMALL and w[:1].isupper() and w[1:].islower() else w
+          for i, w in enumerate(ws)]                     # the browser capitalises after its own stops
+    g = _greeting(ws)
+    if g:
+        ws[g - 1] = ws[g - 1].rstrip(".,;:") + ","
+    ws[0] = ws[0][:1].upper() + ws[0][1:]
+    first = _key(ws[g]) if g < len(ws) else ""
+    end = "?" if first in _ASK and len(ws) - g > 2 else "."
+    ws[-1] = (ws[-1][:-1] + "?" if end == "?" and ws[-1].endswith(".") else ws[-1]) \
+        if re.search(r"[.!?]$", ws[-1]) else ws[-1].rstrip(",;:") + end
+    return " ".join(ws)
+
+
 def punctuate(text: str) -> str:
-    """Add full stops, question marks and capitals to speech-to-text that has none. Every word is kept exactly;
-    text that is already punctuated is returned unchanged."""
+    """Add full stops, question marks, a comma after a greeting and capitals to browser speech-to-text, which has
+    none or only one stop per pause. The words are kept; text with commas and short sentences (typed, or Whisper)
+    is returned unchanged."""
     t = (text or "").strip()
     words = t.split()
-    if len(words) < 4 or len(re.findall(r"[.!?]", t)) >= max(1, len(words) // 30):
+    if len(words) < 4 or ("," in t and len(re.findall(r"[.!?]", t)) >= len(words) / 15):
         return text
     out = []
-    for ws in _split_clauses(words):
-        ws = [("I" + w[1:]) if re.fullmatch(r"i(['’](m|ve|ll|d))?", w, re.I) else w for w in ws]
-        ws[0] = ws[0][:1].upper() + ws[0][1:]
-        if not re.search(r"[.!?]$", ws[-1]):
-            ws[-1] = ws[-1].rstrip(",;:") + ("?" if _key(ws[0]) in _ASK and len(ws) > 2 else ".")
-        out.append(" ".join(ws))
+    for sent in _SENT.split(t):
+        ws = sent.split()
+        if not ws:
+            continue
+        g = _greeting(ws)
+        parts = _split_clauses(ws[g:]) if len(ws) - g >= 4 else [ws[g:]]
+        parts[0] = ws[:g] + parts[0]
+        for part in parts:
+            out += [_finish(p) for p in _short_lead(part)]
     return " ".join(out)
